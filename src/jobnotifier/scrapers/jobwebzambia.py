@@ -4,17 +4,19 @@ import requests
 from lxml import html
 
 from jobnotifier.models.job import Job
-from jobnotifier.config.settings import Settings
 from jobnotifier.scrapers.base import BaseScraper
 from jobnotifier.config.logging_config import logging_config
 from jobnotifier.config.constants import JOBWEBZAMBIA_URL, JOBWEBZAMBIA_NAME
 from jobnotifier.helpers.data_parsers import format_category, datetime_formatter
 
-logger = logging_config(__name__, level=logging.INFO)
+logger = logging_config(__name__, level=logging.DEBUG)
 session = requests.Session()
 
 
 class JobWebaZambiaScraper(BaseScraper):
+    def __init__(self, categories):
+        self.categories = categories
+
     @property
     def source_name(self) -> str:
         return JOBWEBZAMBIA_NAME
@@ -37,7 +39,7 @@ class JobWebaZambiaScraper(BaseScraper):
 
             logger.info("Starting JobWebZambia Scraper....")
 
-            for category in Settings.JOBWEBZAMBIA_CATEGORIES:
+            for category in self.categories:
                 formatted_category = format_category(category=category, scraper=self.source_name)
 
                 response = session.get(JOBWEBZAMBIA_URL + f"/{formatted_category}")
@@ -72,7 +74,11 @@ class JobWebaZambiaScraper(BaseScraper):
                     tree = html.fromstring(data)
 
                     location_xpath = "//a[contains(@href, 'job-location')]/text()"
-                    location = tree.xpath(location_xpath)[0] + f", {country}"
+
+                    if not tree.xpath(location_xpath):
+                        location = f"Not specified, {country}"
+                    else:
+                        location = tree.xpath(location_xpath)[0] + f", {country}"
 
                     job_listings.append(
                         Job(
@@ -95,7 +101,7 @@ class JobWebaZambiaScraper(BaseScraper):
 
 
 def test():
-    scraper = JobWebaZambiaScraper()
+    scraper = JobWebaZambiaScraper(['Information Technology'])
     jobs = scraper.scrape()
 
     for job in jobs:

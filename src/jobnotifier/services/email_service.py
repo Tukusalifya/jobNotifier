@@ -21,16 +21,15 @@ class Notifier:
         self.smtp_port = Settings.SMTP_PORT
         self.sender_email = Settings.EMAIL_SENDER
         self.sender_password = Settings.SMTP_PASSWORD
-        self.recipient_email = Settings.EMAIL_RECIPIENT
 
-    def send_email(self, subject: str, html_content: str) -> None:
+    def send_email(self, subject: str, html_content: str, recipient_email: str) -> None:
         """
         Sends an HTML email using SMTP configuration.
         """
         msg = MIMEMultipart("alternative")
         msg["Subject"] = subject
         msg["From"] = f"Job Notifier <{self.sender_email}>"
-        msg["To"] = self.recipient_email
+        msg["To"] = recipient_email
 
         # Attach the HTML version of the email body
         text_content = ("New job listings are available. Please view this email in an HTML-compatible client to see "
@@ -42,9 +41,9 @@ class Notifier:
             with smtplib.SMTP(self.smtp_server, self.smtp_port) as server:
                 server.starttls()  # upgrades the connection to an encrypted one
                 server.login(self.sender_email, self.sender_password)
-                server.sendmail(self.sender_email, self.recipient_email, msg.as_string())
+                server.sendmail(self.sender_email, recipient_email, msg.as_string())
 
-            logger.info(f"Email sent to {self.recipient_email} with subject: {subject}")
+            logger.info(f"Email sent to {recipient_email} with subject: {subject}")
 
         except smtplib.SMTPAuthenticationError:
             logger.error("SMTP authentication failed — check email/password or app password.")
@@ -78,7 +77,7 @@ class Notifier:
             card = card_block
             replacements = {
                 "{{title}}": html.escape(job.title),
-                "{{category}}": html.escape(job.category),
+                "{{category}}": html.escape(job.normalized_category),
                 "{{company}}": html.escape(job.company),
                 "{{url}}": job.url,
                 "{{type}}": html.escape(job.type),
@@ -93,7 +92,7 @@ class Notifier:
         # Splice the built cards back into the full template
         return template[:start] + cards_html + template[end:]
 
-    def send_job_alerts(self, jobs: List[Job]) -> None:
+    def send_job_alerts(self, jobs: List[Job], email: str) -> None:
         """
         Compiles the matching jobs and emails them to the user.
         """
@@ -103,4 +102,4 @@ class Notifier:
 
         subject = f"Job Notifier: {len(jobs)} New Job Opportunities Found "
         html_content = self.format_jobs_html(jobs)
-        self.send_email(subject, html_content)
+        self.send_email(subject, html_content, email)

@@ -4,17 +4,19 @@ import logging
 import requests
 
 from jobnotifier.models.job import Job
-from jobnotifier.config.settings import Settings
 from jobnotifier.scrapers.base import BaseScraper
 from jobnotifier.config.logging_config import logging_config
 from jobnotifier.config.constants import GOZAMBIAJOBS_URL, GOZAMBIAJOBS_NAME
 from jobnotifier.helpers.data_parsers import format_category, datetime_formatter
 
-logger = logging_config(__name__, level=logging.INFO)
+logger = logging_config(__name__, level=logging.DEBUG)
 session = requests.Session()
 
 
 class GoZambiaScraper(BaseScraper):
+    def __init__(self, categories):
+        self.categories = categories
+
     @property
     def source_name(self) -> str:
         return GOZAMBIAJOBS_NAME
@@ -37,7 +39,7 @@ class GoZambiaScraper(BaseScraper):
 
             logger.info("Starting GoZambiaJobs Scraper....")
 
-            for category in Settings.GOZAMBIAJOBS_CATEGORIES:
+            for category in self.categories:
                 params = {
                     "category": format_category(category=category, scraper=self.source_name),
                 }
@@ -82,7 +84,7 @@ class GoZambiaScraper(BaseScraper):
 
 
 def test():
-    scraper = GoZambiaScraper()
+    scraper = GoZambiaScraper(['Information Technology'])
     jobs = scraper.scrape()
 
     for job in jobs:
