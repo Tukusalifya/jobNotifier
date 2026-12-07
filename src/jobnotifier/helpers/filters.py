@@ -1,7 +1,8 @@
 from datetime import date, datetime, timedelta
 
-from jobnotifier.config.settings import Settings
 from jobnotifier.models.job import Job
+from jobnotifier.models.user import User
+from jobnotifier.config.settings import Settings
 
 
 def filter_by_date(jobs: list[Job]) -> list[Job]:
@@ -29,47 +30,58 @@ def filter_by_date(jobs: list[Job]) -> list[Job]:
         return jobs
 
 
-def filter_by_location(jobs: list[Job]) -> list[Job]:
+def filter_by_location(jobs: list[Job], users: list[User]) -> list[Job]:
     """
     Function that takes in a list of jobs and returns
     a list of filtered jobs by location.
 
+    :param users: list of users
     :param jobs: list of scraped jobs
     :return: list of jobs filtered by location
     """
 
-    TARGET_LOCATION = Settings.TARGET_LOCATION
+    TARGET_LOCATIONS = []
 
-    if TARGET_LOCATION:
+    for user in users:
+        if user.target_location:
+            TARGET_LOCATIONS.append(user.target_location.lower())
+
+    if "all" in TARGET_LOCATIONS:
+        return jobs
+
+    else:
         filtered_jobs = [
             job for job in jobs
-            if TARGET_LOCATION.lower() in job.location.lower()
+            if any(location in job.location.lower() for location in TARGET_LOCATIONS)
         ]
 
         return filtered_jobs
 
-    else:
-        return jobs
 
-
-def filter_by_jobtype(jobs: list[Job]) -> list[Job]:
+def filter_by_jobtype(jobs: list[Job], users: list[User]) -> list[Job]:
     """
     Function that takes in a list of jobs and returns
     a list of filtered jobs by job type.
 
+    :param users: list of users
     :param jobs: list of scraped jobs
     :return: list of jobs filtered by job type
     """
 
-    TARGET_JOBTYPE = Settings.TARGET_JOBTYPE
+    TARGET_JOBTYPES = []
 
-    if TARGET_JOBTYPE:
+    for user in users:
+        if user.job_type:
+            TARGET_JOBTYPES.append(user.job_type.lower())
+
+    if "all" in TARGET_JOBTYPES:
+        return jobs
+
+    else:
         filtered_jobs = [
             job for job in jobs
-            if TARGET_JOBTYPE.lower() in job.type.lower()
+            if any(job_type in job.type.lower() for job_type in TARGET_JOBTYPES)
         ]
 
         return filtered_jobs
 
-    else:
-        return jobs
