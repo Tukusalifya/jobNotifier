@@ -110,7 +110,7 @@ wheels = [
 [[package]]
 name = "jobnotifier"
 version = "2.1.1"
-source = { virtual = "." }
+source = { editable = "." }
 dependencies = [
     { name = "alembic" },
     { name = "lxml" },

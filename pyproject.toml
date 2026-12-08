@@ -16,3 +16,11 @@ dependencies = [
 ]
 [tool.vercel]
 entrypoint = "api.cron:handler"
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
