@@ -2,11 +2,16 @@
 """Vercel cron endpoint for running the job notifier."""
 
 import os
+import sys
 import hmac
 import logging
+from pathlib import Path
 from http.server import BaseHTTPRequestHandler
 
-from src.main import main
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+SRC_DIR = PROJECT_ROOT / "src"
+
+sys.path.insert(0, str(SRC_DIR))
 
 
 class handler(BaseHTTPRequestHandler):
@@ -24,6 +29,7 @@ class handler(BaseHTTPRequestHandler):
             return
 
         try:
+            from src.main import main
             main()
         except Exception:
             logging.exception("Job notifier execution failed")
